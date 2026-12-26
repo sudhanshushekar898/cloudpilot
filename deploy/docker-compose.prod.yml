@@ -38,7 +38,7 @@ services:
       DB_USERNAME: cloudpilot
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
-      DEMO_SEED_USERS: "true"
+      DEMO_SEED_USERS: ${DEMO_SEED_USERS:-true}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD in .env}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     depends_on:

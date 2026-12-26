@@ -84,6 +84,15 @@ jobs:
         run: jq -e '.panels | length > 0' ops/grafana/dashboards/cloudpilot-overview.json
       - name: Validate docker-compose.yml
         run: docker compose config --quiet
+      - name: Validate deploy/docker-compose.prod.yml
+        env:
+          DB_PASSWORD: ci-placeholder
+          JWT_SECRET: ci-placeholder-secret-at-least-32-chars
+          DEMO_PASSWORD: ci-placeholder-demo-password
+          GRAFANA_ADMIN_PASSWORD: ci-placeholder
+          IMAGE_TAG: ci
+          DOMAIN: ci.example.com
+        run: docker compose -f deploy/docker-compose.prod.yml config --quiet
 
   docker:
     name: Docker images build
