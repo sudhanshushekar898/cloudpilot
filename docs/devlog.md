@@ -1,28 +1,6 @@
 # CloudPilot Dev Log
 
-My notes while building CloudPilot: what I built, what broke, what I learned, and the
-questions an interviewer could ask me about it. Newest entry on top.
-
-<!--
-Template for each entry (copy it for every milestone):
-
-## YYYY-MM-DD — Mx: <title>
-
-**Built:** one or two lines.
-
-**Decisions and why:**
--
-
-**What broke / what confused me:**
--
-
-**What I learned:**
--
-
-**Interview questions I can now answer:**
-- Q:
-  A:
--->
+My notes while building CloudPilot: what I built, what broke, and what I learned. Newest entry on top.
 
 ## 2026-11-15 — M11: Deployment, kill switches and rollback
 
@@ -53,19 +31,6 @@ SSH, and an AWS EC2 guide (ADR-0011).
 - A health check that gates the deploy turns "the site is down" into "the deploy failed and
   rolled back".
 - Feature flags separate deploying code from turning a feature on.
-
-**Interview questions I can now answer:**
-- Q: How do you roll back a bad release?
-  A: Every release is an immutable image tagged with its commit SHA. If the new backend never
-  becomes healthy the script rolls back automatically; if it is healthy but wrong I run the
-  deploy workflow with the previous SHA or `rollback`. Migrations are additive, so the old code
-  still runs on the new schema.
-- Q: The AI provider starts returning nonsense during an outage. What do you do?
-  A: An admin switches off `claude-ai` with one API call. Analysis and postmortems fall back to
-  the rule-based and template paths straight away, with no deploy.
-- Q: Why not Kubernetes?
-  A: For one small app on one machine it adds cost and moving parts without solving a real
-  problem. The images and health checks are already what Kubernetes or ECS would need.
 
 ## 2026-11-15 — M10: Quality hardening
 
@@ -99,19 +64,6 @@ violations they found, a frontend coverage gate in CI, and a k6 load test with r
 - A green test that runs nothing is the most dangerous kind; check the test count, not just the colour.
 - Architecture tests turn design decisions into guarantees.
 - k6: scenarios, ramping VUs, tagged thresholds, `setup()` for shared login.
-
-**Interview questions I can now answer:**
-- Q: How do you keep a modular monolith modular?
-  A: Each module exposes services and read models; ArchUnit tests fail the build if any module uses
-  another's repositories or entities, or if modules form a cycle. They found four real violations in
-  my code, which I fixed.
-- Q: What load can it handle?
-  A: On a laptop with everything in Docker, 20 users polling the dashboard every second gave 48 req/s
-  with p95 18.7 ms and zero errors. That's a regression baseline. For capacity I'd run k6 from a
-  separate machine against production-like infrastructure and ramp until p95 or errors break.
-- Q: How do you know your tests actually test something?
-  A: Coverage gates in CI for both backend and frontend, and I check that suites run the number of
-  tests I expect. I've caught a "passing" suite that ran zero tests.
 
 ## 2026-11-15 — M9: Monitoring CloudPilot itself
 
@@ -152,17 +104,6 @@ and a runbook section for every alert.
 - MDC: per-thread logging context, and why it must be cleared in `finally` (threads are reused).
 - Grafana provisioning: datasources and dashboards as files.
 
-**Interview questions I can now answer:**
-- Q: How would you find out why a user's request failed?
-  A: Every response has an `X-Request-Id`; every log line for that request carries the same id in
-  JSON logs, so one search finds exactly those lines. Dashboards show whether it's widespread.
-- Q: How do you monitor the monitoring system?
-  A: CloudPilot exports its own metrics and has alerts on itself: down, error rate, latency, an alert
-  engine close to overlapping its interval, and the AI provider failing. Each alert links to a runbook.
-- Q: Why histograms for latency?
-  A: Percentiles can't be averaged across instances. Histogram buckets can be summed, and then
-  `histogram_quantile` computes the real p95 for the whole service.
-
 ## 2026-11-15 — M8: Postmortems and reliability reports
 
 **Built:** postmortems (Flyway V11) drafted by Claude or a template after an incident is resolved,
@@ -202,19 +143,6 @@ view) and a Reports page with KPI tiles and tables.
 - MTTA vs MTTR vs time-to-detect, and why the definition has to be written down.
 - Spring `ObjectProvider` for optional dependencies, and `@ConditionalOnExpression` for beans that
   only exist when a setting is present.
-
-**Interview questions I can now answer:**
-- Q: How do you stop an AI-written postmortem from inventing facts?
-  A: The timeline is built from recorded events and can't be edited. The model only sees the facts,
-  must use numbers from them, and a person edits and approves the draft. Approval locks it.
-- Q: How do you calculate MTTR, and what's the catch?
-  A: Mean of resolved minus opened for incidents resolved in the window. The catch is that it starts
-  at detection; failures that took a long time to alert look better than they were. That's why
-  alert durations are also a prevention item.
-- Q: What does "recurring failure" mean in your system?
-  A: Same first-affected resource and the same alert text with numbers removed, at least twice in the
-  window, e.g. "orders-db cpu #% > #% for # min". Simple and explainable; it surfaces problems a
-  team keeps patching instead of fixing.
 
 ## 2026-11-15 — M7: AI root-cause analysis
 
@@ -257,22 +185,6 @@ with the cause, a confidence bar, clickable citations, "Needs approval" badges a
 - Handle `stop_reason: refusal` before reading the content.
 - Prompt injection is defended in layers: escaping, labelling untrusted data, and validating output.
 
-**Interview questions I can now answer:**
-- Q: How do you stop the AI from hallucinating a root cause?
-  A: It only sees a numbered evidence bundle and must cite ids for every claim. A validator removes
-  citations that don't exist, drops uncited observations and caps the confidence of an uncited cause.
-  The UI links each claim to its evidence.
-- Q: What if the LLM is down, slow or refuses?
-  A: One retry, a 120-second timeout, then the deterministic rule-based analysis is shown with a note.
-  Refusals are checked explicitly. The incident page always gets an answer.
-- Q: What stops the AI from running something dangerous?
-  A: There is no execution path at all; the AI returns text. Destructive-looking steps are flagged
-  for approval, and a person runs everything.
-- Q: How would you measure whether Claude is better than the rule-based analyser?
-  A: Use the four simulator scenarios as labelled cases (known root cause, known red herring), run both
-  analysers, and score whether the cause names the right resource, cites valid evidence and avoids the
-  red herring. That's the next step once there's an API key.
-
 ## 2026-11-15 — M6: Runbook knowledge base and retrieval
 
 **Built:** runbooks and searchable chunks (Flyway V9), a Markdown chunker that keeps heading paths,
@@ -312,20 +224,6 @@ upload form, and a "Suggested runbooks" panel on every incident.
   be built and measured on its own, before any LLM is involved.
 - PostgreSQL full-text search: `to_tsvector`, `to_tsquery`, `@@`, GIN indexes, `ts_rank_cd`, `ts_headline`.
 - A flaky test is a bug in the test. Re-running until green hides it; find the race.
-
-**Interview questions I can now answer:**
-- Q: Why didn't you use a vector database for RAG?
-  A: I looked at the queries first. They're exact error strings from logs and alerts, where keyword
-  search beats embeddings, and it avoids an external API during an incident. I wrote an evaluation
-  test: for each failure scenario the right runbook must rank first. If that set shows misses on
-  paraphrased questions, I'd add embeddings in pgvector and merge rankings with reciprocal rank fusion.
-- Q: How do you know your retrieval is any good?
-  A: A test builds the query from each scenario's evidence (resources, metrics, log lines, never
-  the title) and asserts the top hit. It runs in CI, so editing a runbook or the ranking can't
-  silently make retrieval worse.
-- Q: How did you handle prompt/query injection from logs?
-  A: Log text is data. For search, only alphanumeric words reach the query, so operators can't be
-  injected. For display, matches are marked with plain delimiters and rendered as text.
 
 ## 2026-11-15 — M5: Incidents, grouping and timeline
 
@@ -371,20 +269,6 @@ assignment, resolution form, grouped alerts with reasons, timeline filters, comm
   an outbox pattern would close.
 - `@TransactionalEventListener(AFTER_COMMIT)` + `REQUIRES_NEW` is how you react to committed data in Spring.
 
-**Interview questions I can now answer:**
-- Q: How does CloudPilot reduce alert noise?
-  A: Alerts only fire when the condition holds for the full window, and related alerts are grouped
-  into one incident using the dependency graph and a time window, with the reason shown for each.
-  One DB failure that triggers five alerts becomes one incident with one owner.
-- Q: What happens if two engineers acknowledge the same incident at the same time?
-  A: The incident has a `@Version` column. Both read version 3; the first update makes it 4; the
-  second update's `WHERE version = 3` matches no row, Hibernate throws, and the API returns 409 so
-  the second person reloads.
-- Q: Why not call the incident service directly from the alert engine?
-  A: That couples alerts to incidents and puts both in one transaction, so an incident bug could
-  stop alerts. With events, alerts don't know incidents exist and are committed first. The trade-off
-  is a small delivery gap, which a transactional outbox would close.
-
 ## 2026-11-15 — M4: Alert rules engine
 
 **Built:** `alert_rules` and `alerts` tables (Flyway V5) with ten default rules (V6), a pure
@@ -420,18 +304,6 @@ page (Firing / All tabs, durations), alert rules page with an admin form, firing
 - PostgreSQL partial indexes: a unique constraint that only applies to rows matching a `WHERE`.
 - `(array_agg(value order by recorded_at desc))[1]` gets the latest value inside a `GROUP BY`.
 - `@RecordApplicationEvents` lets a Spring test assert which events were published.
-
-**Interview questions I can now answer:**
-- Q: How do you avoid alert fatigue?
-  A: Require the condition to hold for the full duration (not one sample, not an average), resolve
-  only after sustained recovery, never duplicate an open alert, and (next milestone) group related
-  alerts into one incident so one failure doesn't page five times.
-- Q: What happens if two instances run the alert engine at once?
-  A: The partial unique index rejects a second firing alert for the same rule and resource, so
-  data stays correct. To avoid wasted work I'd add ShedLock so only one instance runs the job.
-- Q: Why is the evaluator a separate pure class?
-  A: All the tricky edge cases (coverage, touching the threshold, flapping, no data) become fast
-  unit tests with no database or clock. The engine only does I/O around it.
 
 ## 2026-11-15 — M3: Resources, metrics and the failure simulator
 
@@ -474,19 +346,6 @@ scenario panel) and a detail page with five Recharts charts, dependencies and a 
 - Index design follows queries: `(resource_id, metric, recorded_at DESC)` serves both the latest
   value and range reads; a separate `recorded_at` index serves retention deletes.
 
-**Interview questions I can now answer:**
-- Q: Why not JPA for the metrics table?
-  A: It's append-only and write-heavy. With an identity key Hibernate disables JDBC batching
-  because it needs each generated id back, so 35 inserts become 35 round trips. `batchUpdate`
-  sends them together. The reads are aggregations, which are clearer in SQL.
-- Q: How would this scale to 10,000 resources?
-  A: Partition `metric_samples` by time (or use TimescaleDB with compression), pre-aggregate
-  1-minute rollups, keep raw data for a shorter window, and possibly move metrics to a TSDB like
-  Prometheus. Only `MetricStore` would change because nothing else touches the table.
-- Q: How do you test code that uses randomness?
-  A: Inject the `Random` and seed it in tests, then test properties ("always healthy without a
-  scenario", "percentages stay in 0–100") over many iterations instead of exact values.
-
 ## 2026-11-15 — M2: Authentication and roles
 
 **Built:** `users` table (Flyway V2), BCrypt passwords, JWT login (`/api/v1/auth/login`),
@@ -524,19 +383,6 @@ buttons, route guard, layout with role badge and sign out.
   the `ROLE_` prefix.
 - 401 = "who are you?" (not authenticated), 403 = "I know who you are, but no" (not allowed).
 
-**Interview questions I can now answer:**
-- Q: Where do you store the JWT in the browser and why?
-  A: sessionStorage, sent in the Authorization header. It survives refresh but not closing the
-  tab, and there's no CSRF risk because it's not a cookie. The risk is XSS, so tokens are short
-  (1 hour). The better version is a short access token in memory plus a refresh token in an
-  HttpOnly SameSite cookie.
-- Q: How would you log someone out before their token expires?
-  A: With pure stateless JWTs you can't. Options: keep tokens short, keep a deny-list of token
-  ids (`jti`) in Redis checked on each request, or store a "tokens valid after" timestamp per user.
-- Q: Why BCrypt and not SHA-256 for passwords?
-  A: SHA-256 is designed to be fast, so attackers can try billions of guesses per second.
-  BCrypt is deliberately slow, has a tunable cost factor and a built-in salt.
-
 ## 2026-11-14 — M1: Walking skeleton
 
 **Built:** Spring Boot 3.5 API on Java 21 with `/api/v1/ping` and Actuator health, PostgreSQL
@@ -571,16 +417,6 @@ badge, Dockerfiles for both, Docker Compose for the full stack, GitHub Actions C
 - Copying `pom.xml` before `src` in the Dockerfile caches dependency downloads between builds.
 - JaCoCo can fail the build when coverage drops below a limit (80% here).
 
-**Interview questions I can now answer:**
-- Q: Why Testcontainers instead of an in-memory database?
-  A: An in-memory DB behaves differently from PostgreSQL (SQL dialect, extensions like
-  pgvector). Testcontainers runs the real database in Docker, so if migrations pass in tests
-  they pass in production.
-- Q: What's the difference between liveness and readiness?
-  A: Liveness means the process is running; if it fails, restart it. Readiness means it can
-  serve traffic (for example the database is reachable); if it fails, stop sending requests
-  but don't restart.
-
 ## 2026-11-14 — M0: Project setup and design
 
 **Built:** GitHub repo, README, design doc (problem, scope, architecture, data model, API),
@@ -608,15 +444,3 @@ two ADRs, user stories with acceptance criteria, definition of done.
 - An ADR records *why* a decision was made, so later nobody has to guess or repeat the debate.
 - Acceptance criteria turn a user story into something testable: each AC becomes at least one test.
 - Writing the out-of-scope list early stops the project from growing forever.
-
-**Interview questions I can now answer:**
-- Q: Why didn't you use microservices?
-  A: The load doesn't need it, and microservices bring network failures, separate deploys and
-  data consistency problems. I built a modular monolith with enforced module boundaries, so
-  the code is already split the way services would be. If alert ingestion ever needs to scale
-  on its own, I can extract it.
-- Q: How do you stop the AI from giving dangerous advice?
-  A: The AI has no way to execute anything. It only sees the incident's own evidence and
-  runbook sections, must answer in a fixed structure with citations, and answers without
-  valid citations are marked low confidence. Logs are passed as untrusted data, and a human
-  always decides what to run.

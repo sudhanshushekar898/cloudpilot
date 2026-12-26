@@ -12,7 +12,7 @@ The AI assistant answers questions like *"Why did checkout fail after 2 PM?"* us
 incident's own evidence (metrics, logs, deployment events) and the team's runbooks. It
 recommends safe remediation steps but **never runs commands against infrastructure**.
 
-> Status: early development (M9 of 11 done). See the [roadmap](#roadmap) below.
+> Status: M0–M11 complete. Local Compose stack, Prometheus/Grafana observability, k6 baseline, and EC2/Caddy deployment scripts are implemented. See the [roadmap](#roadmap) below.
 
 ## Getting started
 
@@ -164,7 +164,7 @@ otherwise from a template) and builds the **timeline from recorded events**, whi
 An SRE or admin edits the draft and **approves** it; approval records who approved it and locks the
 document. The root-cause draft quotes the incident's analysis and asks a person to confirm it.
 
-**Reports.** The Reports page shows, for the last 7, 30 or 90 days:
+**Reports.** The Reports page shows, for the last 7, 30 or 90 days (API supports 1–365 days):
 
 | Metric | Definition |
 |---|---|
@@ -297,9 +297,12 @@ cd frontend && npm test          # component tests (Vitest + Testing Library)
 cloudpilot/
 ├── backend/            Spring Boot API (modular monolith, package dev.cloudpilot)
 ├── frontend/           React + TypeScript + Vite web app
-├── docs/               Design doc, ADRs, user stories, dev log
-├── docker-compose.yml  Local stack: Postgres (pgvector), API, web app
-└── .github/workflows/  CI pipeline
+├── deploy/             Production Compose stack, Caddyfile, deploy/rollback script
+├── ops/                Prometheus config/alerts and provisioned Grafana dashboard
+├── loadtest/           k6 load test script
+├── docs/               Design doc, ADRs, user stories, dev log, deploy guide
+├── docker-compose.yml  Local stack: PostgreSQL, API, web app, Prometheus, Grafana
+└── .github/workflows/  CI, GHCR image release, and manual SSH deploy workflows
 ```
 
 ## Testing strategy
@@ -350,7 +353,7 @@ The OpenAPI spec is generated from the code, so it can't drift from what's deplo
   **Authorize** with the token)
 - Raw spec: http://localhost:8080/v3/api-docs
 
-## Features (planned)
+## Features
 
 - JWT login with role-based access: **Admin**, **SRE**, **Developer**
 - Live dashboard of simulated cloud resources with CPU, memory, latency, error-rate and availability charts
@@ -369,26 +372,26 @@ The OpenAPI spec is generated from the code, so it can't drift from what's deplo
 | Backend | Java 21, Spring Boot 3, Spring Web, Spring Data JPA |
 | Security | Spring Security, JWT, RBAC |
 | Database | PostgreSQL, Flyway |
-| AI | LLM API with retrieval over runbooks and incident history |
+| AI | Anthropic Java SDK (Claude) with deterministic fallback and PostgreSQL full-text search over runbooks |
 | Observability | Micrometer, Prometheus, Grafana |
 | Delivery | Docker Compose, GitHub Actions |
 
 ## Roadmap
 
-| Milestone | Scope |
-|---|---|
-| M0 | Repository setup, design doc, user stories |
-| M1 | Runnable skeleton: API, web app, Docker, CI |
-| M2 | Authentication and roles |
-| M3 | Resources and metric simulator |
-| M4 | Alert rules engine |
-| M5 | Incident lifecycle and timeline |
-| M6 | Runbook knowledge base (retrieval) |
-| M7 | AI root-cause analysis |
-| M8 | Postmortems and analytics |
-| M9 | Observability |
-| M10 | Test hardening and load testing |
-| M11 | Deployment and release |
+| Milestone | Scope | Status |
+|---|---|---|
+| M0 | Repository setup, design doc, user stories | Done |
+| M1 | Runnable skeleton: API, web app, Docker, CI | Done |
+| M2 | Authentication and roles | Done |
+| M3 | Resources and metric simulator | Done |
+| M4 | Alert rules engine | Done |
+| M5 | Incident lifecycle and timeline | Done |
+| M6 | Runbook knowledge base (retrieval) | Done |
+| M7 | AI root-cause analysis | Done |
+| M8 | Postmortems and analytics | Done |
+| M9 | Observability | Done |
+| M10 | Test hardening and load testing | Done |
+| M11 | Deployment and release | Done |
 
 ## Documentation
 
